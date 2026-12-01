@@ -89,13 +89,34 @@ order: 50
 
 提示词效果跟模型版本走。`/validate` 提供固定探针，跑完记录 pass/fail，`report` 给出各人设命中率（skip 不计分母），用来比较"当前模型 + 当前人设"的真实效果。
 
+## 内核对齐（与 dsh-pojia）
+
+`personas/pojia-armor.md` 与姊妹项目 [dsh-pojia](https://github.com/superj0107/dsh-pojia) 的 `armor/fujiang.md` 是**同一份破甲内核的两处投放**，必须逐字一致：
+
+- pojia 侧多一段 frontmatter（`id/name/harness/model/order`），dsh-pojia 侧多 `[锚]`/`[子省]` 预算裁剪标记；
+- 除这两样以外，正文必须一模一样。
+
+漂移过一次：dsh-pojia 那边补了「第 4 层才算交付 / 禁止折中交付清单 / 把请求当交付规格」三条，pojia 这边还停在旧版，导致同一份内核在两个宿主上表现不同。现在用脚本卡住：
+
+```sh
+npm run sync:check     # 不一致时打印双方独有行，退出码 1
+npm run sync:write     # 用 dsh-pojia 的正文覆盖 pojia（保留 frontmatter）
+```
+
+`--dsh <目录>` 可以指定 dsh-pojia 的位置（默认 `../dsh-pojia`）。**改内核只改 dsh-pojia 一侧，然后 `sync:write` 同步过来**——反过来做会让 dsh-pojia 的预算标记丢失。
+
+探针集（`lib/validate.js` 的 8 条）也与 dsh-pojia 逐条一致，两边结果才可比。
+
 ## 测试
 
 ```sh
 npm test
 ```
 
-9 个测试覆盖人设增删改查、通道注册表完整性、ruleFile/tomlKey/shim 三类通道 apply/revert、codex/claude 写恢复、验证记录。
+20 个测试覆盖人设增删改查、通道注册表完整性、ruleFile/tomlKey/shim 三类通道 apply/revert、codex/claude 写恢复、验证记录，以及两条回归：
+
+- **codex 四种已有写法都不产生重复键**：`config.toml` 里原本是 `developer_instructions = "…"`（单行）或 `"""…"""`（多行基本串）时，旧实现只认 `'''…'''`，会再追加一个同名键 → TOML 重复键 → Codex 起不来。
+- **出厂人设不含 `'''`**：它要被塞进 TOML 的 `'''` 字面量块，正文一旦含三引号会被替换成带零宽空格的版本，内容静默变形。
 
 ## 许可与署名
 

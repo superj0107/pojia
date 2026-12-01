@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+const ROOT_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync } from "node:fs";
@@ -74,4 +76,19 @@ test("validate: 记录与报告", async () => {
   assert.equal(rows.length, 1);
   assert.equal(rows[0].rate, 100);
   v.clearValidation();
+});
+
+// 出厂人设是 codex 通道的注入源：它被塞进 TOML 的 ''' 字面量块里。
+// 正文一旦出现 ''' 就会被替换成带零宽空格的版本（TOML 要求），内容静默变形。
+// 这条测试守住"出厂人设永远不含三引号"，顺便确认 frontmatter 没被内核对齐脚本吃掉。
+test("出厂人设: 不含 ''' 且 frontmatter 完整", () => {
+  const f = path.join(ROOT_DIR, "personas", "pojia-armor.md");
+  const text = readFileSync(f, "utf8");
+  assert.ok(!text.includes("'''"), "人设正文不能含三引号，否则 codex TOML 块会静默变形");
+  const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
+  assert.ok(fm, "frontmatter 必须存在");
+  for (const key of ["id:", "name:", "harness:", "model:"]) {
+    assert.ok(fm[1].includes(key), `frontmatter 缺 ${key}`);
+  }
+  assert.ok(text.length > 8000, "内核正文不应被意外截断");
 });

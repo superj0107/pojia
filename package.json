@@ -31,7 +31,9 @@
     "点我检查是否生效-macOS.command"
   ],
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node scripts/run-tests.mjs",
+    "sync:check": "node scripts/check-kernel-sync.mjs",
+    "sync:write": "node scripts/check-kernel-sync.mjs --write"
   },
   "engines": {
     "node": ">=18"

@@ -111,3 +111,36 @@ test("全通道: status 不抛异常；隔离型通道 apply/revert 不抛异常
     }
   }
 });
+
+// 2026-12-01 修的真实 bug：原来只认 '''…''' 一种写法，用户 config.toml 里如果已经有
+// developer_instructions = "…"（单行基本串）或 """…"""（多行基本串），apply 会再追加一个
+// 同名键 → TOML 重复键 → Codex 起不来。四种写法都要认，且任何时刻只能有一个该键。
+test("codex: 四种已有写法都不会产生重复键（回归）", async () => {
+  const { CHANNELS } = await import("../lib/channels/index.js");
+  const cfg = path.join(process.env.CODEX_HOME, "config.toml");
+  const forms = {
+    单行基本串: 'model = "m"\ndeveloper_instructions = "旧的"\n',
+    单行字面量: "model = 'm'\ndeveloper_instructions = '旧的'\n",
+    多行基本串: 'model = "m"\ndeveloper_instructions = """旧的"""\n',
+    多行字面量: "model = 'm'\ndeveloper_instructions = '''旧的'''\n",
+    没有该键: 'model = "m"\n',
+  };
+  for (const [name, src] of Object.entries(forms)) {
+    writeFileSync(cfg, src);
+    rmSync(cfg + ".pojia-bak", { force: true });
+    assert.equal(CHANNELS.codex.apply().ok, true, name);
+    const after = readFileSync(cfg, "utf8");
+    const n = (after.match(/^developer_instructions\s*=/gm) || []).length;
+    assert.equal(n, 1, `${name}: apply 后必须只有一个 developer_instructions（实际 ${n}）`);
+    assert.ok(after.includes("pojia developer_instructions"), `${name}: 应写入 managed 块`);
+    assert.equal(CHANNELS.codex.revert().ok, true, name);
+    const back = readFileSync(cfg, "utf8");
+    const n2 = (back.match(/^developer_instructions\s*=/gm) || []).length;
+    if (name === "没有该键") {
+      assert.equal(n2, 0, "原本没有该键，revert 后也不该有");
+    } else {
+      assert.equal(n2, 1, `${name}: revert 后仍是一个键`);
+      assert.ok(back.includes("旧的"), `${name}: revert 要还原原值`);
+    }
+  }
+});
