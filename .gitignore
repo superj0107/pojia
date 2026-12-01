@@ -3,3 +3,53 @@
 pojia-*-installer/
 *.tgz
 *.zip
+
+# 本地环境变量与凭据；只保留不含真值的示例模板
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+.npmrc
+.pypirc
+.netrc
+_netrc
+.ssh/
+.aws/
+.azure/
+.secrets/
+secrets/
+credentials.json
+credentials.*.json
+service-account*.json
+
+# 私钥与证书
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+
+# 本地草稿、备份、运行产物
+*.bak
+*.log
+*.sqlite
+*.sqlite3
+*.db
+.scratch/
+node_modules/
+
+# 本机 IDE / AI 工作区配置
+.idea/
+.vscode/
+.codex/
+.claude/
+.agents/
+.windsurf/
+*.code-workspace
