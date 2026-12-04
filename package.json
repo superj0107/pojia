@@ -1,7 +1,7 @@
 {
   "name": "pojia",
   "version": "0.1.0",
-  "description": "pojia — 一份人设，多宿主投放。全局多 Agent 行为编排工具，自实现 codex / claude code 注入通道。",
+  "description": "一份人设，多宿主投放：把同一套 Agent 行为规范同时注入 Codex 和 Claude Code，改一处两边生效",
   "type": "module",
   "license": "CC-BY-NC-SA-4.0",
   "bin": {

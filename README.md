@@ -1,14 +1,34 @@
-# pojia — 一份人设，多宿主投放
+# pojia
 
 [![CI](https://github.com/superj0107/pojia/actions/workflows/ci.yml/badge.svg)](https://github.com/superj0107/pojia/actions/workflows/ci.yml)
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=fff)](https://nodejs.org/)
 
+**你是不是也在每个 agent 里各维护一份提示词？**
+
+| 现状 | 麻烦 |
+|---|---|
+| `~/.codex/config.toml` 里一份 | 改一条规则要改这里 |
+| `CLAUDE.md` 里再一份 | 同样的改动再抄一遍 |
+| 哪天又装了 grok / qwen / kimi | 第三份、第四份，格式还都不一样 |
+| 改完忘了哪份最新 | 两个宿主行为不一致，还找不到原因 |
+
+pojia 只干一件事：**一份人设，投放到多个宿主，改一处两边生效，一条命令回滚。**
+
+```sh
+pojia persona use pojia-armor    # 切人设
+pojia apply all                  # 投放到所有已配置宿主
+pojia revert all                 # 撤销，从 .pojia-bak 还原原配置
+pojia status                     # 每个通道写到哪、生没生效
+```
+
+**13 个通道已实现**：codex / claude / grok / hermes / antigravity / kilo / zcode / workbuddy / qwen / qoder / kimi / kiro / codebuddy。其中 **codex 和 claude 本机实测**，其余在[通道矩阵](#通道矩阵13-个已实现)里逐条标了实测状态——没测过的就写「未实测」，不吹。
+
+通道由本项目自行实现（不依赖 agent-purge）：codex 写 `config.toml` 的 `developer_instructions`，claude 写 `CLAUDE.md` 的 managed block，其余走 ruleFile / tomlKey / 启动 shim 三类落点。每个通道都能用 `CODEX_HOME`、`CLAUDE_CONFIG_DIR` 之类指到测试目录，不碰你的真实配置。
+
 > ⚠️ 使用前读 [免责声明](./DISCLAIMER.md)：仅学习研究、非商业、仅限有权管理的环境，后果自负。
 
-`pojia` 是一个**全局多 Agent 人设与行为编排工具**：一份人设库，投放到本机多个 coding agent。第一版自带两个通道：**codex** 与 **claude code**，通道由本项目自行实现，不依赖 agent-purge。
-
-姊妹项目 [dsh-pojia](https://github.com/superj0107/dsh-pojia) 专注 DeepSeek Harness 插件通道，二者独立分发、人设格式兼容。
+姊妹项目 [dsh-pojia](https://github.com/superj0107/dsh-pojia) 专注 DeepSeek Harness 插件通道，二者独立分发、人设格式兼容、**破甲内核逐字一致**（有 `npm run sync:check` 卡住漂移，见[内核对齐](#内核对齐与-dsh-pojia)）。
 
 ## 安装
 
