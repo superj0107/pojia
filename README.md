@@ -30,6 +30,8 @@ pojia status                     # 每个通道写到哪、生没生效
 
 姊妹项目 [dsh-pojia](https://github.com/superj0107/dsh-pojia) 专注 DeepSeek Harness 插件通道，二者独立分发、人设格式兼容、**破甲内核逐字一致**（有 `npm run sync:check` 卡住漂移，见[内核对齐](#内核对齐与-dsh-pojia)）。
 
+本项目在 [LINUX DO](https://linux.do) 社区发布与讨论。
+
 ## 安装
 
 **Windows 一键（推荐）**：下载 Release 的 `pojia-*-installer.zip`，解压后双击 `点我一键安装.bat`（装 CLI），再双击 `点我一键注入.bat`（投放到 codex+claude）。要还原双击 `点我一键回滚.bat`，自检双击 `点我检查是否生效.bat`，彻底卸载双击 `点我一键卸载.bat`。每个 bat 只是薄启动器，核心是 install.ps1 + `pojia` 命令，动作干净可逆。
