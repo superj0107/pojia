@@ -37,7 +37,7 @@ test("互斥：同一把锁第二次拿会超时报错，且报出持锁进程",
 test("陈旧锁：持有者 pid 已不存在 → 直接回收，不等超时", async () => {
   const { acquireLock } = await import("../lib/lock.js");
   const file = path.join(tmp, "ph", ".apply.lock");
-  writeFileSync(file, JSON.stringify({ pid: 999999, host: "ghost", at: new Date().toISOString() }), "utf8");
+  writeFileSync(file, JSON.stringify({ pid: 2147483647, host: "ghost", at: new Date().toISOString() }), "utf8");
   const started = Date.now();
   const lock = acquireLock(file, { timeoutMs: 5000 });
   assert.ok(Date.now() - started < 2000, "回收陈旧锁不该等到超时");
