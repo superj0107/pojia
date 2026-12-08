@@ -11,27 +11,58 @@ permissions:
   contents: read
 
 jobs:
+  # 三平台 × 两个 Node 版本：代码要能在这几个组合上都跑通。
+  # 为什么必须跨平台：pojia 的写入层到处是路径与换行差异（Windows 反斜杠、
+  # macOS 的 BSD 工具链），只在 Linux 上绿说明不了什么。
   test:
-    runs-on: ubuntu-latest
+    name: test (${{ matrix.os }} / node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ['20', '22']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: ${{ matrix.node }}
+
       - name: Syntax check
+        if: runner.os != 'Windows'
         run: |
           for f in lib/*.js lib/channels/*.js bin/*.mjs test/*.mjs; do
             [ -f "$f" ] && node --check "$f"
           done
+
       - name: Unit tests
         run: npm test
 
-      - name: Installer script syntax
+      - name: install.sh syntax + smoke test
+        if: runner.os != 'Windows'
         run: |
           bash -n install.sh
           bash -n uninstall.sh
           bash -n test/install-sh-smoke.sh
           for f in *.command; do bash -n "$f"; done
+          bash test/install-sh-smoke.sh
 
-      - name: install.sh smoke test
-        run: bash test/install-sh-smoke.sh
+  # 两仓库一致性：破甲内核正文 + 写入安全契约，必须逐字一致。
+  # 改了一条规则只推一边，这个 job 就会红 —— 那正是它存在的意义。
+  #
+  # 注意：如果 dsh-pojia 侧还没推 docs/write-safety-contract.md，本 job 会失败。
+  # 这是预期的：先把 dsh-pojia 推上去，再让 pojia 的 CI 变绿。
+  contract:
+    name: 两仓库一致性（内核 + 写入契约）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: superj0107/dsh-pojia
+          path: dsh-pojia
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: sync check
+        run: node scripts/check-kernel-sync.mjs --dsh ./dsh-pojia

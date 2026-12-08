@@ -33,6 +33,7 @@
   "scripts": {
     "test": "node scripts/run-tests.mjs",
     "sync:check": "node scripts/check-kernel-sync.mjs",
+    "e2e:live": "node scripts/e2e-live-hosts.mjs",
     "sync:write": "node scripts/check-kernel-sync.mjs --write"
   },
   "engines": {

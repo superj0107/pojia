@@ -58,16 +58,29 @@ pojia persona show                    查看当前人设
 pojia persona import <id> <正文>       导入人设
 pojia persona delete <id>             删除人设
 
-pojia status                          查看各通道状态
-pojia apply [通道|all]       把当前人设投放到宿主（默认 all）
-pojia revert [通道|all]      撤销投放，恢复原配置
-pojia doctor                 环境自检（含 roadmap/excluded）
+pojia status [--brief]                查看各通道状态（--brief 一行一通道的等宽表格）
+pojia apply [通道|all] [--dry-run]    把当前人设投放到宿主（默认 all；--dry-run 只报告不落盘）
+pojia revert [通道|all]               撤销投放，恢复原配置
+pojia doctor [--brief]                环境自检（含人设指纹、未收拾的备份、roadmap/excluded）
 
 pojia validate list                   列出有效性探针
 pojia validate record <id> <pass|fail|skip> [备注]
 pojia validate report                 命中率报告
 pojia validate clear
 ```
+
+## 写入安全模型
+
+pojia 会改你的 `~/.codex/config.toml`、`CLAUDE.md`、`AGENTS.md` 这些文件，所以写盘有四道闸：
+
+1. **写入闸**：备份（首次，`.pojia.bak`）→ 原子替换 → **读回逐字校验** → 失败自动还原
+2. **跨通道事务**：`apply` / `revert` 一批里任一通道写坏，本次写过的全部退回，不留半套
+3. **块外守恒**：managed block 之外一个字节都不动（含你文件末尾的空行）；块外指纹变了就拒绝写
+4. **护照式还原**：`apply` 把写过哪些路径记进 `~/.pojia/state.json`，`revert` 只按名单还原，不扫全盘猜归属
+5. **并发锁**：两个 pojia 同时写会互相覆盖（读-改-写竞态）。一次 `apply` / `revert` 持文件锁
+   （`O_CREAT|O_EXCL` 原子创建），进程被杀留下的陈旧锁按 pid + 超时自动回收；预演不拿锁
+
+先看会动哪些文件、是新建还是覆盖：`pojia apply codex --dry-run` —— 走完全同一条路径，一个字节都不落盘。
 
 ## 通道矩阵（13 个已实现）
 
@@ -129,13 +142,32 @@ npm run sync:write     # 用 dsh-pojia 的正文覆盖 pojia（保留 frontmatte
 
 探针集（`lib/validate.js` 的 8 条）也与 dsh-pojia 逐条一致，两边结果才可比。
 
-## 测试
+## 真实宿主验收
 
+单测的 fixture 是我们自己写的，写得再全也只是"我们以为的样子"。这个脚本拿**本机真实存在**的配置当样本：
+
+```sh
+npm run e2e:live
+```
+
+它把 `~/.codex/config.toml`、`~/.claude/CLAUDE.md` 等复制到临时目录，在副本上跑 `apply → revert`，
+断言逐字还原；真实文件的 SHA256 前后必须一致（一个字节都不许动）。本机没装的宿主标「未安装」跳过。
+
+## 测试
 ```sh
 npm test
 ```
 
-20 个测试覆盖人设增删改查、通道注册表完整性、ruleFile/tomlKey/shim 三类通道 apply/revert、codex/claude 写恢复、验证记录，以及两条回归：
+49 个测试覆盖人设增删改查、通道注册表完整性、ruleFile/tomlKey/shim 三类通道 apply/revert、codex/claude 写恢复、验证记录，以及这几条硬约束：
+
+- **写入闸**：所有写盘走 `writeGuarded`（首次备份 → 原子替换 → 读回逐字校验 → 失败还原）
+- **跨通道事务**：`apply` / `revert` 一批里任一通道写坏，本次写过的全部退回，不留半套
+- **块外守恒**：managed block 之外一个字节都不动（含用户文件末尾空行），块外指纹变了就拒绝写
+- **护照式还原**：`revert` 按 `state.json` 里登记的写入名单还原，不扫全盘猜归属
+- **编码契约**：`install.ps1` 必须带 UTF-8 BOM、`*.bat` 纯 ASCII、`*.sh`/`*.command` 无 BOM
+- **并发锁**：互斥、陈旧锁回收（pid 已死 / 内容损坏 / 超时）、失败后不残留锁文件、预演不拿锁
+
+两条历史回归：
 
 - **codex 四种已有写法都不产生重复键**：`config.toml` 里原本是 `developer_instructions = "…"`（单行）或 `"""…"""`（多行基本串）时，旧实现只认 `'''…'''`，会再追加一个同名键 → TOML 重复键 → Codex 起不来。
 - **出厂人设不含 `'''`**：它要被塞进 TOML 的 `'''` 字面量块，正文一旦含三引号会被替换成带零宽空格的版本，内容静默变形。
