@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync
 import os from "node:os";
 import path from "node:path";
 import { validId, importPersona, personaDir, deletePersona } from "../lib/persona.js";
-import { setTomlKey, backupIfNeeded } from "../lib/channels/common.js";
+import { setTomlKey, backupIfNeeded, BACKUP_SUFFIX, findBackup } from "../lib/channels/common.js";
 
 let tmp;
 beforeEach(() => {
@@ -47,7 +47,7 @@ test("备份: 多次 apply 不覆盖最初备份", () => {
   backupIfNeeded(f, "x");
   writeFileSync(f, "CHANGED");
   backupIfNeeded(f, "x");
-  assert.equal(readFileSync(f + ".pojia-bak", "utf8"), "ORIGINAL");
+  assert.equal(readFileSync(f + BACKUP_SUFFIX, "utf8"), "ORIGINAL");
 });
 
 test("codex: 写 config.toml developer_instructions，保留其它键，revert 还原", async () => {
@@ -127,7 +127,7 @@ test("codex: 四种已有写法都不会产生重复键（回归）", async () =
   };
   for (const [name, src] of Object.entries(forms)) {
     writeFileSync(cfg, src);
-    rmSync(cfg + ".pojia-bak", { force: true });
+    rmSync(cfg + BACKUP_SUFFIX, { force: true });
     assert.equal(CHANNELS.codex.apply().ok, true, name);
     const after = readFileSync(cfg, "utf8");
     const n = (after.match(/^developer_instructions\s*=/gm) || []).length;
@@ -143,4 +143,15 @@ test("codex: 四种已有写法都不会产生重复键（回归）", async () =
       assert.ok(back.includes("旧的"), `${name}: revert 要还原原值`);
     }
   }
+});
+
+test("备份: 旧后缀 .pojia-bak 仍能被识别（升级不丢用户备份）", () => {
+  const f = path.join(tmp, "legacy.toml");
+  writeFileSync(f, "NOW");
+  writeFileSync(f + ".pojia-bak", "OLD");   // 老版本留下的备份
+  assert.equal(findBackup(f), f + ".pojia-bak");
+  // 再 apply 一次不会覆盖它，也不会另建新备份
+  backupIfNeeded(f, "x");
+  assert.equal(readFileSync(f + ".pojia-bak", "utf8"), "OLD");
+  assert.equal(existsSync(f + BACKUP_SUFFIX), false);
 });
